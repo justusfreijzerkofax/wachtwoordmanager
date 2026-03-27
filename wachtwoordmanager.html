@@ -1,0 +1,717 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Wachtwoordmanager</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg: #0f1117;
+      --surface: #1a1d27;
+      --surface2: #22263a;
+      --border: #2e3250;
+      --accent: #5b7cff;
+      --accent-hover: #7b96ff;
+      --danger: #ff5b6e;
+      --success: #4caf80;
+      --text: #e8eaf6;
+      --muted: #8891b8;
+      --radius: 10px;
+    }
+
+    body {
+      font-family: 'Segoe UI', system-ui, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+
+    /* ── LOCK SCREEN ── */
+    #lock-screen {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      min-height: 100vh;
+      width: 100%;
+      padding: 2rem;
+    }
+
+    .lock-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 2.5rem;
+      width: 100%;
+      max-width: 420px;
+    }
+
+    .lock-icon {
+      font-size: 3rem;
+      text-align: center;
+      margin-bottom: 1rem;
+    }
+
+    .lock-card h1 {
+      text-align: center;
+      font-size: 1.5rem;
+      font-weight: 700;
+      margin-bottom: 0.25rem;
+    }
+
+    .lock-card p.subtitle {
+      text-align: center;
+      color: var(--muted);
+      font-size: 0.9rem;
+      margin-bottom: 2rem;
+    }
+
+    .form-group { margin-bottom: 1rem; }
+    .form-group label { display: block; font-size: 0.85rem; color: var(--muted); margin-bottom: 0.4rem; }
+
+    input[type="password"], input[type="text"], input[type="url"] {
+      width: 100%;
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      color: var(--text);
+      padding: 0.65rem 0.9rem;
+      font-size: 0.95rem;
+      outline: none;
+      transition: border-color .2s;
+    }
+
+    input:focus { border-color: var(--accent); }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.4rem;
+      padding: 0.65rem 1.2rem;
+      border: none;
+      border-radius: var(--radius);
+      cursor: pointer;
+      font-size: 0.9rem;
+      font-weight: 600;
+      transition: background .2s, opacity .2s;
+    }
+
+    .btn-primary { background: var(--accent); color: #fff; }
+    .btn-primary:hover { background: var(--accent-hover); }
+    .btn-danger { background: var(--danger); color: #fff; }
+    .btn-danger:hover { opacity: 0.85; }
+    .btn-ghost { background: var(--surface2); color: var(--text); border: 1px solid var(--border); }
+    .btn-ghost:hover { background: var(--border); }
+    .btn-success { background: var(--success); color: #fff; }
+    .btn-full { width: 100%; justify-content: center; }
+
+    .error-msg {
+      color: var(--danger);
+      font-size: 0.85rem;
+      margin-top: 0.5rem;
+      display: none;
+    }
+
+    .first-time-note {
+      background: #1e2a3a;
+      border: 1px solid #2a4a6a;
+      border-radius: var(--radius);
+      padding: 0.8rem 1rem;
+      font-size: 0.82rem;
+      color: #8bb8e8;
+      margin-bottom: 1.5rem;
+    }
+
+    /* ── APP LAYOUT ── */
+    #app { display: none; width: 100%; max-width: 900px; padding: 1.5rem; }
+
+    .app-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 1.5rem;
+    }
+
+    .app-header h1 { font-size: 1.4rem; }
+    .app-header .header-actions { display: flex; gap: 0.5rem; }
+
+    .search-bar {
+      position: relative;
+      margin-bottom: 1rem;
+    }
+
+    .search-bar input {
+      padding-left: 2.4rem;
+      background: var(--surface);
+      border-color: var(--border);
+    }
+
+    .search-icon {
+      position: absolute;
+      left: 0.8rem;
+      top: 50%;
+      transform: translateY(-50%);
+      color: var(--muted);
+      font-size: 1rem;
+      pointer-events: none;
+    }
+
+    .stats {
+      color: var(--muted);
+      font-size: 0.82rem;
+      margin-bottom: 1rem;
+    }
+
+    /* ── PASSWORD LIST ── */
+    .pw-list { display: flex; flex-direction: column; gap: 0.6rem; }
+
+    .pw-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 0.9rem 1.1rem;
+      display: flex;
+      align-items: center;
+      gap: 0.8rem;
+      transition: border-color .2s;
+    }
+
+    .pw-card:hover { border-color: var(--accent); }
+
+    .pw-favicon {
+      width: 36px;
+      height: 36px;
+      border-radius: 8px;
+      background: var(--surface2);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.1rem;
+      flex-shrink: 0;
+    }
+
+    .pw-info { flex: 1; min-width: 0; }
+    .pw-site { font-weight: 600; font-size: 0.95rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .pw-user { color: var(--muted); font-size: 0.82rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+    .pw-actions { display: flex; gap: 0.4rem; flex-shrink: 0; }
+
+    .icon-btn {
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      border-radius: 7px;
+      color: var(--muted);
+      padding: 0.4rem 0.55rem;
+      cursor: pointer;
+      font-size: 0.9rem;
+      transition: color .2s, border-color .2s, background .2s;
+      line-height: 1;
+    }
+
+    .icon-btn:hover { color: var(--text); border-color: var(--accent); background: var(--surface); }
+    .icon-btn.copied { color: var(--success); border-color: var(--success); }
+
+    .empty-state {
+      text-align: center;
+      padding: 3rem 1rem;
+      color: var(--muted);
+    }
+
+    .empty-state .empty-icon { font-size: 3rem; margin-bottom: 0.8rem; }
+    .empty-state p { font-size: 0.9rem; }
+
+    /* ── MODAL ── */
+    .modal-overlay {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(0,0,0,0.65);
+      z-index: 100;
+      align-items: center;
+      justify-content: center;
+      padding: 1rem;
+    }
+
+    .modal-overlay.open { display: flex; }
+
+    .modal {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 2rem;
+      width: 100%;
+      max-width: 460px;
+    }
+
+    .modal h2 { font-size: 1.2rem; margin-bottom: 1.5rem; }
+
+    .pw-input-wrap {
+      position: relative;
+      display: flex;
+    }
+
+    .pw-input-wrap input { padding-right: 2.8rem; }
+
+    .toggle-vis {
+      position: absolute;
+      right: 0.7rem;
+      top: 50%;
+      transform: translateY(-50%);
+      background: none;
+      border: none;
+      color: var(--muted);
+      cursor: pointer;
+      font-size: 1rem;
+      padding: 0;
+      line-height: 1;
+    }
+
+    .toggle-vis:hover { color: var(--text); }
+
+    .strength-bar {
+      height: 4px;
+      border-radius: 4px;
+      margin-top: 6px;
+      transition: background .3s, width .3s;
+      background: var(--border);
+      position: relative;
+    }
+
+    .strength-fill {
+      height: 100%;
+      border-radius: 4px;
+      transition: width .3s, background .3s;
+    }
+
+    .strength-label { font-size: 0.75rem; color: var(--muted); margin-top: 3px; }
+
+    .modal-actions { display: flex; gap: 0.6rem; justify-content: flex-end; margin-top: 1.5rem; }
+
+    .gen-row { display: flex; gap: 0.5rem; margin-top: 0.4rem; }
+    .gen-row .btn { flex-shrink: 0; }
+
+    /* ── TOAST ── */
+    #toast {
+      position: fixed;
+      bottom: 1.5rem;
+      left: 50%;
+      transform: translateX(-50%) translateY(80px);
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      color: var(--text);
+      padding: 0.65rem 1.2rem;
+      border-radius: 999px;
+      font-size: 0.88rem;
+      box-shadow: 0 4px 20px rgba(0,0,0,0.4);
+      transition: transform .3s ease;
+      z-index: 200;
+      white-space: nowrap;
+    }
+
+    #toast.show { transform: translateX(-50%) translateY(0); }
+
+    /* scrollbar */
+    ::-webkit-scrollbar { width: 6px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
+  </style>
+</head>
+<body>
+
+<!-- LOCK SCREEN -->
+<div id="lock-screen">
+  <div class="lock-card">
+    <div class="lock-icon">🔐</div>
+    <h1>Wachtwoordmanager</h1>
+    <p class="subtitle">Lokale, versleutelde opslag</p>
+
+    <div id="first-time-note" class="first-time-note" style="display:none">
+      ℹ️ Eerste gebruik: kies een sterk masterpassword. Dit password kan <strong>niet</strong> worden hersteld.
+    </div>
+
+    <div class="form-group">
+      <label for="master-input">Masterpassword</label>
+      <div class="pw-input-wrap">
+        <input type="password" id="master-input" placeholder="Voer masterpassword in" autocomplete="current-password" />
+        <button class="toggle-vis" onclick="toggleVis('master-input', this)">👁</button>
+      </div>
+      <div id="master-error" class="error-msg">Onjuist masterpassword.</div>
+    </div>
+
+    <div id="master-confirm-wrap" class="form-group" style="display:none">
+      <label for="master-confirm">Bevestig masterpassword</label>
+      <div class="pw-input-wrap">
+        <input type="password" id="master-confirm" placeholder="Herhaal masterpassword" autocomplete="new-password" />
+        <button class="toggle-vis" onclick="toggleVis('master-confirm', this)">👁</button>
+      </div>
+      <div id="confirm-error" class="error-msg">Passwords komen niet overeen.</div>
+    </div>
+
+    <button id="lock-btn" class="btn btn-primary btn-full" onclick="handleLock()">Ontgrendelen</button>
+  </div>
+</div>
+
+<!-- APP -->
+<div id="app">
+  <div class="app-header">
+    <h1>🔑 Wachtwoordmanager</h1>
+    <div class="header-actions">
+      <button class="btn btn-ghost" onclick="openModal()">+ Toevoegen</button>
+      <button class="btn btn-ghost" title="Vergrendelen" onclick="lock()">🔒</button>
+    </div>
+  </div>
+
+  <div class="search-bar">
+    <span class="search-icon">🔍</span>
+    <input type="text" id="search-input" placeholder="Zoek op website of gebruikersnaam…" oninput="renderList()" />
+  </div>
+
+  <div class="stats" id="stats"></div>
+  <div class="pw-list" id="pw-list"></div>
+</div>
+
+<!-- MODAL -->
+<div class="modal-overlay" id="modal-overlay" onclick="closeModalOutside(event)">
+  <div class="modal">
+    <h2 id="modal-title">Wachtwoord toevoegen</h2>
+
+    <div class="form-group">
+      <label>Website / App</label>
+      <input type="text" id="f-site" placeholder="bv. google.com" />
+    </div>
+    <div class="form-group">
+      <label>Gebruikersnaam / E-mail</label>
+      <input type="text" id="f-user" placeholder="gebruiker@voorbeeld.nl" />
+    </div>
+    <div class="form-group">
+      <label>Wachtwoord</label>
+      <div class="pw-input-wrap">
+        <input type="password" id="f-pass" placeholder="Wachtwoord" oninput="updateStrength()" />
+        <button class="toggle-vis" onclick="toggleVis('f-pass', this)">👁</button>
+      </div>
+      <div class="strength-bar"><div class="strength-fill" id="strength-fill"></div></div>
+      <div class="strength-label" id="strength-label"></div>
+      <div class="gen-row">
+        <button class="btn btn-ghost" onclick="generatePassword()">⚡ Genereer sterk wachtwoord</button>
+      </div>
+    </div>
+    <div class="form-group">
+      <label>Notitie (optioneel)</label>
+      <input type="text" id="f-note" placeholder="Extra info…" />
+    </div>
+
+    <div class="modal-actions">
+      <button class="btn btn-ghost" onclick="closeModal()">Annuleren</button>
+      <button class="btn btn-primary" onclick="saveEntry()">Opslaan</button>
+    </div>
+  </div>
+</div>
+
+<!-- TOAST -->
+<div id="toast"></div>
+
+<script>
+// ── CRYPTO HELPERS ──────────────────────────────────────────────
+const enc = new TextEncoder();
+const dec = new TextDecoder();
+
+async function deriveKey(password, salt) {
+  const keyMaterial = await crypto.subtle.importKey(
+    'raw', enc.encode(password), 'PBKDF2', false, ['deriveKey']
+  );
+  return crypto.subtle.deriveKey(
+    { name: 'PBKDF2', salt, iterations: 310000, hash: 'SHA-256' },
+    keyMaterial,
+    { name: 'AES-GCM', length: 256 },
+    false,
+    ['encrypt', 'decrypt']
+  );
+}
+
+function b64(buf) { return btoa(String.fromCharCode(...new Uint8Array(buf))); }
+function unb64(s) { return Uint8Array.from(atob(s), c => c.charCodeAt(0)); }
+
+async function encrypt(key, plaintext) {
+  const iv = crypto.getRandomValues(new Uint8Array(12));
+  const ct = await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, key, enc.encode(plaintext));
+  return b64(iv) + '.' + b64(ct);
+}
+
+async function decrypt(key, data) {
+  const [ivB64, ctB64] = data.split('.');
+  const pt = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: unb64(ivB64) }, key, unb64(ctB64));
+  return dec.decode(pt);
+}
+
+// ── STATE ────────────────────────────────────────────────────────
+const STORE_KEY = 'pwm_vault';
+const META_KEY  = 'pwm_meta';
+let masterKey = null;
+let entries   = [];   // decrypted in memory only
+let editId    = null;
+
+// ── STORAGE ─────────────────────────────────────────────────────
+function getMeta() {
+  const raw = localStorage.getItem(META_KEY);
+  return raw ? JSON.parse(raw) : null;
+}
+
+async function saveVault() {
+  const plain = JSON.stringify(entries);
+  const ciphertext = await encrypt(masterKey, plain);
+  localStorage.setItem(STORE_KEY, ciphertext);
+}
+
+async function loadVault() {
+  const raw = localStorage.getItem(STORE_KEY);
+  if (!raw) return [];
+  const plain = await decrypt(masterKey, raw);
+  return JSON.parse(plain);
+}
+
+// ── LOCK / UNLOCK ─────────────────────────────────────────────────
+function isFirstTime() { return !getMeta(); }
+
+async function handleLock() {
+  const pw = document.getElementById('master-input').value;
+  if (!pw) return;
+
+  if (isFirstTime()) {
+    const confirm = document.getElementById('master-confirm').value;
+    if (pw !== confirm) {
+      showEl('confirm-error');
+      return;
+    }
+    // Setup
+    const salt = crypto.getRandomValues(new Uint8Array(16));
+    const key  = await deriveKey(pw, salt);
+    // Store a verifier: encrypt a known string
+    const verifier = await encrypt(key, '__pwm_ok__');
+    localStorage.setItem(META_KEY, JSON.stringify({ salt: b64(salt), verifier }));
+    masterKey = key;
+    entries = [];
+    await saveVault();
+  } else {
+    const meta = getMeta();
+    const salt = unb64(meta.salt);
+    const key  = await deriveKey(pw, salt);
+    try {
+      const check = await decrypt(key, meta.verifier);
+      if (check !== '__pwm_ok__') throw new Error();
+      masterKey = key;
+      entries = await loadVault();
+    } catch {
+      showEl('master-error');
+      return;
+    }
+  }
+
+  document.getElementById('lock-screen').style.display = 'none';
+  document.getElementById('app').style.display = 'block';
+  renderList();
+}
+
+function lock() {
+  masterKey = null;
+  entries   = [];
+  document.getElementById('lock-screen').style.display = '';
+  document.getElementById('app').style.display = 'none';
+  document.getElementById('master-input').value = '';
+  document.getElementById('master-confirm').value = '';
+  document.getElementById('master-confirm-wrap').style.display = 'none';
+  hideEl('master-error'); hideEl('confirm-error');
+}
+
+// ── RENDER ────────────────────────────────────────────────────────
+function renderList() {
+  const q = (document.getElementById('search-input').value || '').toLowerCase();
+  const filtered = entries.filter(e =>
+    e.site.toLowerCase().includes(q) || e.user.toLowerCase().includes(q)
+  );
+
+  const list = document.getElementById('pw-list');
+  document.getElementById('stats').textContent =
+    `${entries.length} opgeslagen wachtwoord${entries.length !== 1 ? 'en' : ''}` +
+    (q ? ` · ${filtered.length} resultaat${filtered.length !== 1 ? 'en' : ''}` : '');
+
+  if (filtered.length === 0) {
+    list.innerHTML = `<div class="empty-state">
+      <div class="empty-icon">${q ? '🔍' : '🗝️'}</div>
+      <p>${q ? 'Geen resultaten gevonden.' : 'Nog geen wachtwoorden opgeslagen.<br>Klik op "+ Toevoegen" om te beginnen.'}</p>
+    </div>`;
+    return;
+  }
+
+  list.innerHTML = filtered.map(e => `
+    <div class="pw-card">
+      <div class="pw-favicon">${siteIcon(e.site)}</div>
+      <div class="pw-info">
+        <div class="pw-site">${escHtml(e.site)}</div>
+        <div class="pw-user">${escHtml(e.user)}</div>
+      </div>
+      <div class="pw-actions">
+        <button class="icon-btn" title="Kopieer gebruikersnaam" onclick="copyText('${escAttr(e.user)}', this, 'Gebruikersnaam gekopieerd')">👤</button>
+        <button class="icon-btn" title="Kopieer wachtwoord" onclick="copyText('${escAttr(e.pass)}', this, 'Wachtwoord gekopieerd')">📋</button>
+        <button class="icon-btn" title="Bewerken" onclick="editEntry('${e.id}')">✏️</button>
+        <button class="icon-btn" title="Verwijderen" onclick="deleteEntry('${e.id}')">🗑️</button>
+      </div>
+    </div>
+  `).join('');
+}
+
+// ── MODAL ─────────────────────────────────────────────────────────
+function openModal(id = null) {
+  editId = id;
+  const entry = id ? entries.find(e => e.id === id) : null;
+  document.getElementById('modal-title').textContent = id ? 'Wachtwoord bewerken' : 'Wachtwoord toevoegen';
+  document.getElementById('f-site').value = entry ? entry.site : '';
+  document.getElementById('f-user').value = entry ? entry.user : '';
+  document.getElementById('f-pass').value = entry ? entry.pass : '';
+  document.getElementById('f-note').value = entry ? entry.note : '';
+  document.getElementById('f-pass').type = 'password';
+  updateStrength();
+  document.getElementById('modal-overlay').classList.add('open');
+  setTimeout(() => document.getElementById('f-site').focus(), 50);
+}
+
+function closeModal() { document.getElementById('modal-overlay').classList.remove('open'); }
+function closeModalOutside(e) { if (e.target === document.getElementById('modal-overlay')) closeModal(); }
+
+async function saveEntry() {
+  const site = document.getElementById('f-site').value.trim();
+  const user = document.getElementById('f-user').value.trim();
+  const pass = document.getElementById('f-pass').value;
+  if (!site || !user || !pass) { toast('Vul website, gebruikersnaam en wachtwoord in.'); return; }
+
+  if (editId) {
+    const e = entries.find(x => x.id === editId);
+    Object.assign(e, { site, user, pass, note: document.getElementById('f-note').value.trim(), updated: Date.now() });
+  } else {
+    entries.push({ id: uid(), site, user, pass, note: document.getElementById('f-note').value.trim(), created: Date.now() });
+  }
+
+  await saveVault();
+  closeModal();
+  renderList();
+  toast(editId ? 'Wachtwoord bijgewerkt.' : 'Wachtwoord opgeslagen.');
+}
+
+function editEntry(id) { openModal(id); }
+
+async function deleteEntry(id) {
+  if (!confirm('Wachtwoord verwijderen?')) return;
+  entries = entries.filter(e => e.id !== id);
+  await saveVault();
+  renderList();
+  toast('Wachtwoord verwijderd.');
+}
+
+// ── PASSWORD STRENGTH ─────────────────────────────────────────────
+function updateStrength() {
+  const v = document.getElementById('f-pass').value;
+  const fill = document.getElementById('strength-fill');
+  const label = document.getElementById('strength-label');
+  const score = calcStrength(v);
+  const colors = ['#ff5b6e','#ff8c42','#f5c518','#4caf80'];
+  const labels = ['Zeer zwak','Zwak','Matig','Sterk'];
+  const widths = ['25%','50%','75%','100%'];
+  if (!v) { fill.style.width = '0'; label.textContent = ''; return; }
+  fill.style.width = widths[score];
+  fill.style.background = colors[score];
+  label.textContent = labels[score];
+  label.style.color = colors[score];
+}
+
+function calcStrength(pw) {
+  let score = 0;
+  if (pw.length >= 8)  score++;
+  if (pw.length >= 14) score++;
+  if (/[A-Z]/.test(pw) && /[a-z]/.test(pw)) score += 0.5;
+  if (/\d/.test(pw)) score += 0.5;
+  if (/[^A-Za-z0-9]/.test(pw)) score += 1;
+  return Math.min(3, Math.floor(score));
+}
+
+// ── PASSWORD GENERATOR ────────────────────────────────────────────
+function generatePassword() {
+  const chars = 'abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789!@#$%^&*()_+-=[]{}';
+  const arr = new Uint32Array(18);
+  crypto.getRandomValues(arr);
+  const pw = Array.from(arr, n => chars[n % chars.length]).join('');
+  const field = document.getElementById('f-pass');
+  field.value = pw;
+  field.type = 'text';
+  updateStrength();
+  toast('Sterk wachtwoord gegenereerd.');
+}
+
+// ── HELPERS ───────────────────────────────────────────────────────
+function toggleVis(id, btn) {
+  const el = document.getElementById(id);
+  if (el.type === 'password') { el.type = 'text'; btn.textContent = '🙈'; }
+  else { el.type = 'password'; btn.textContent = '👁'; }
+}
+
+async function copyText(text, btn, msg) {
+  try {
+    await navigator.clipboard.writeText(text);
+    btn.classList.add('copied');
+    toast(msg);
+    setTimeout(() => btn.classList.remove('copied'), 1500);
+  } catch { toast('Kopiëren mislukt.'); }
+}
+
+function siteIcon(site) {
+  const map = { google:'🔵', facebook:'🟦', twitter:'🐦', github:'🐙', amazon:'🛒',
+    microsoft:'🟧', apple:'🍎', instagram:'📸', linkedin:'💼', slack:'💬',
+    netflix:'🎬', spotify:'🎵', youtube:'▶️', discord:'🎮', dropbox:'📦' };
+  const key = Object.keys(map).find(k => site.toLowerCase().includes(k));
+  return key ? map[key] : site.charAt(0).toUpperCase();
+}
+
+function uid() { return crypto.randomUUID ? crypto.randomUUID() : Math.random().toString(36).slice(2); }
+function escHtml(s) { return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
+function escAttr(s) { return s.replace(/'/g,'&#39;').replace(/"/g,'&quot;'); }
+function showEl(id) { document.getElementById(id).style.display = ''; }
+function hideEl(id) { document.getElementById(id).style.display = 'none'; }
+
+let toastTimer;
+function toast(msg) {
+  const el = document.getElementById('toast');
+  el.textContent = msg;
+  el.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => el.classList.remove('show'), 2500);
+}
+
+// ── KEYBOARD SHORTCUTS ────────────────────────────────────────────
+document.addEventListener('keydown', e => {
+  if (e.key === 'Enter' && document.getElementById('lock-screen').style.display !== 'none') {
+    handleLock();
+  }
+  if (e.key === 'Escape') closeModal();
+  if ((e.ctrlKey || e.metaKey) && e.key === 'n' && document.getElementById('app').style.display !== 'none') {
+    e.preventDefault(); openModal();
+  }
+});
+
+// ── INIT ──────────────────────────────────────────────────────────
+(function init() {
+  if (isFirstTime()) {
+    document.getElementById('first-time-note').style.display = '';
+    document.getElementById('master-confirm-wrap').style.display = '';
+    document.getElementById('lock-btn').textContent = 'Aanmaken & ontgrendelen';
+  }
+  // Enter key on confirm also submits
+  document.getElementById('master-confirm').addEventListener('keydown', e => {
+    if (e.key === 'Enter') handleLock();
+  });
+})();
+</script>
+</body>
+</html>
